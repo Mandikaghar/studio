@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -14,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { menuData as initialMenuData, type MenuCategory, type MenuItem } from '@/lib/data';
-import { PlusCircle, MoreVertical, Trash2, Edit, Upload } from 'lucide-react';
+import { PlusCircle, MoreVertical, Trash2, Edit, Upload, Download, FileUp, FileDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -190,14 +191,39 @@ export default function MenuManagementPage() {
       }
       
       if (itemData.id) { // Editing existing item
-        const itemIndex = newMenu[categoryIndex].items.findIndex((i: MenuItem) => i.id === itemData.id);
-        if (itemIndex > -1) {
-            newMenu[categoryIndex].items[itemIndex] = { ...newMenu[categoryIndex].items[itemIndex], ...itemData };
+        let oldCategoryIndex = -1;
+        let itemIndex = -1;
+
+        // Find the item and its category
+        for(let i=0; i<newMenu.length; i++) {
+            const foundIndex = newMenu[i].items.findIndex((i: MenuItem) => i.id === itemData.id);
+            if(foundIndex > -1) {
+                oldCategoryIndex = i;
+                itemIndex = foundIndex;
+                break;
+            }
         }
+        
+        if (itemIndex > -1 && oldCategoryIndex > -1) {
+             const originalItem = newMenu[oldCategoryIndex].items[itemIndex];
+             // Category has changed
+             if(oldCategoryIndex !== categoryIndex){
+                 // Remove from old category
+                 newMenu[oldCategoryIndex].items.splice(itemIndex, 1);
+                 // Add to new category
+                 newMenu[categoryIndex].items.push({ ...originalItem, ...itemData });
+             } else {
+                 // Update in place
+                newMenu[categoryIndex].items[itemIndex] = { ...originalItem, ...itemData };
+             }
+        }
+
       } else { // Adding new item
          const newItem: MenuItem = {
              ...itemData,
              id: `custom-${Date.now()}`,
+             image: itemData.image || 'https://picsum.photos/seed/new/600/400',
+             imageHint: itemData.imageHint || 'food plate',
          };
          newMenu[categoryIndex].items.push(newItem);
       }
@@ -244,6 +270,109 @@ export default function MenuManagementPage() {
      });
   };
 
+  const handleExportCSV = () => {
+    const headers = ['category', 'name', 'description', 'price'];
+    const rows = menu.flatMap(category => 
+        category.items.map(item => [
+            `"${category.name.replace(/"/g, '""')}"`,
+            `"${item.name.replace(/"/g, '""')}"`,
+            `"${item.description.replace(/"/g, '""')}"`,
+            item.price
+        ].join(','))
+    );
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", "menu-export.csv");
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleImportCSV = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const text = e.target?.result as string;
+        if (!text) {
+             toast({ variant: "destructive", title: "Import Error", description: "File is empty or could not be read."});
+             return;
+        }
+
+        const lines = text.split(/\r\n|\n/).filter(line => line.trim() !== '');
+        if (lines.length < 2) {
+             toast({ variant: "destructive", title: "Import Error", description: "CSV must have a header and at least one data row."});
+             return;
+        }
+        
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const requiredHeaders = ['category', 'name', 'price'];
+        const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
+
+        if (missingHeaders.length > 0) {
+            toast({ variant: "destructive", title: "Import Error", description: `CSV is missing required headers: ${missingHeaders.join(', ')}.`});
+            return;
+        }
+        
+        const newItems: Omit<MenuItem, 'id' | 'image' | 'imageHint'>[] = [];
+        for(let i=1; i<lines.length; i++) {
+            const values = lines[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+            const entry: { [key: string]: string } = {};
+            headers.forEach((header, index) => {
+                entry[header] = (values[index] || '').replace(/"/g, '');
+            });
+
+            const price = parseFloat(entry.price);
+            if (!entry.category || !entry.name || isNaN(price) || price <= 0) {
+                toast({ variant: "destructive", title: "Skipping Row", description: `Skipping invalid data in row ${i + 1}. Check required fields.` });
+                continue;
+            }
+
+            newItems.push({
+                category: entry.category,
+                name: entry.name,
+                description: entry.description || '',
+                price: price,
+            });
+        }
+        
+        if (newItems.length > 0) {
+            setMenu(currentMenu => {
+                const newMenu = JSON.parse(JSON.stringify(currentMenu));
+                
+                newItems.forEach(newItemData => {
+                    let categoryIndex = newMenu.findIndex((c: MenuCategory) => c.name === newItemData.category);
+                    // Create category if it doesn't exist
+                    if (categoryIndex === -1) {
+                        newMenu.push({ name: newItemData.category, items: [] });
+                        categoryIndex = newMenu.length - 1;
+                    }
+                    
+                    const newItem: MenuItem = {
+                         ...newItemData,
+                         id: `csv-${Date.now()}-${Math.random()}`,
+                         image: 'https://picsum.photos/seed/new/600/400',
+                         imageHint: 'food plate'
+                    };
+                    newMenu[categoryIndex].items.push(newItem);
+                });
+                return newMenu;
+            });
+            toast({ title: "Import Successful", description: `Added ${newItems.length} new items to the menu.`});
+        }
+    };
+    reader.readAsText(file);
+    // Reset file input
+    event.target.value = '';
+  };
+
+
   return (
     <div className="p-4 md:p-8">
       <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if(!open) setEditingItem(null); }}>
@@ -263,17 +392,28 @@ export default function MenuManagementPage() {
           </DialogContent>
       </Dialog>
       
-      <header className="flex items-center justify-between mb-8">
+      <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold font-headline">Menu Management</h1>
           <p className="text-muted-foreground">
             Add, edit, or remove menu items.
           </p>
         </div>
-        <Button onClick={handleAddNewItem}>
-          <PlusCircle className="mr-2" />
-          Add New Item
-        </Button>
+        <div className="flex items-center gap-2">
+            <input type="file" id="csv-import" className="hidden" accept=".csv" onChange={handleImportCSV} />
+            <Button variant="outline" asChild>
+                <Label htmlFor="csv-import" className="cursor-pointer">
+                    <FileUp className="mr-2" /> Import CSV
+                </Label>
+            </Button>
+            <Button variant="outline" onClick={handleExportCSV}>
+                <FileDown className="mr-2" /> Export CSV
+            </Button>
+            <Button onClick={handleAddNewItem}>
+            <PlusCircle className="mr-2" />
+            Add New Item
+            </Button>
+        </div>
       </header>
 
       <div className="space-y-8">
@@ -368,5 +508,7 @@ export default function MenuManagementPage() {
     </div>
   );
 }
+
+    
 
     
