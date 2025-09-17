@@ -17,18 +17,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth-context';
 import { Logo } from '@/components/logo';
 import Link from 'next/link';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('manager@example.com');
+  const [credential, setCredential] = useState('manager@example.com');
   const [password, setPassword] = useState('password');
-  const [role, setRole] = useState('Manager');
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
@@ -38,35 +30,29 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     try {
-      // This is a simplified login logic. In a real app, you'd verify credentials against a database.
-      if ( (email === 'manager@example.com' || email === 'service@example.com' || email === 'waiter@example.com' || email === 'chef@example.com' || email === 'assistantchef@example.com' || email === 'dishwasher@example.com') && password === 'password') {
-        login({ email, name: role, role });
-        toast({
-          title: 'Login Successful',
-          description: `Welcome back, ${role}!`,
-        });
-        
-        if (role === 'Dishwasher') {
-            router.push('/attendance');
-        } else if (role === 'Manager') {
-            router.push('/dashboard');
-        }
-        else {
-            router.push('/menu');
-        }
-
+      const loggedInUser = await login(credential, password);
+      toast({
+        title: 'Login Successful',
+        description: `Welcome back, ${loggedInUser.name}!`,
+      });
+      
+      // Redirect based on role after successful login
+      if (loggedInUser.role === 'Dishwasher') {
+          router.push('/attendance');
+      } else if (loggedInUser.role === 'Manager') {
+          router.push('/dashboard');
       } else {
-        throw new Error('Invalid credentials');
+          router.push('/menu');
       }
+
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: (error as Error).message || 'Please check your credentials and role.',
+        description: (error as Error).message || 'Please check your credentials.',
       });
     } finally {
       setIsLoading(false);
@@ -81,21 +67,19 @@ export default function LoginPage() {
             </div>
           <CardTitle className="text-2xl font-headline">Login</CardTitle>
           <CardDescription>
-            Enter your credentials to access the POS system.
+            Enter your email or mobile to access the POS system.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="credential">Email or Mobile Number</Label>
               <Input
-                id="email"
-                type="email"
+                id="credential"
                 placeholder="manager@example.com"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
+                value={credential}
+                onChange={(e) => setCredential(e.target.value)}
               />
             </div>
             <div className="space-y-2">
@@ -109,22 +93,6 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
               />
-            </div>
-             <div className="space-y-2">
-              <Label htmlFor="role">Role</Label>
-              <Select value={role} onValueChange={setRole}>
-                <SelectTrigger id="role">
-                  <SelectValue placeholder="Select your role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Manager">Manager</SelectItem>
-                  <SelectItem value="Service Boy">Service Boy</SelectItem>
-                  <SelectItem value="Waiter">Waiter</SelectItem>
-                  <SelectItem value="Chef">Chef</SelectItem>
-                  <SelectItem value="Assistant Chef">Assistant Chef</SelectItem>
-                  <SelectItem value="Dishwasher">Dishwasher</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? 'Logging in...' : 'Login'}

@@ -23,30 +23,62 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/logo';
 import Link from 'next/link';
+import { useAuth } from '@/context/auth-context';
 
 export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const { addUser } = useAuth();
+  
+  const [name, setName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
+  const [aadhaar, setAadhaar] = useState('');
+  const [role, setRole] = useState('');
+  const [password, setPassword] = useState('');
+
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simulate API call for registration
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    if(!name || !mobile || !email || !aadhaar || !role || !password) {
+        toast({
+            variant: "destructive",
+            title: 'Registration Failed',
+            description: 'All fields are required.',
+        });
+        setIsLoading(false);
+        return;
+    }
 
-    // In a real app, you would handle form data, send it to your backend,
-    // and perform OTP verification.
-    
-    toast({
-      title: 'Registration Successful',
-      description: 'You can now log in with your credentials.',
-    });
-    
-    router.push('/login');
+    try {
+      await addUser({
+        name,
+        mobile,
+        email,
+        aadhaar,
+        role,
+        password,
+      });
 
-    setIsLoading(false);
+      toast({
+        title: 'Registration Successful',
+        description: 'You can now log in with your credentials.',
+      });
+      
+      router.push('/login');
+
+    } catch (error) {
+        toast({
+            variant: "destructive",
+            title: 'Registration Failed',
+            description: (error as Error).message,
+        });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -66,27 +98,27 @@ export default function RegisterPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
-                <Input id="name" required />
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mobile">Mobile Number</Label>
-                <Input id="mobile" type="tel" required />
+                <Input id="mobile" type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
               </div>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" required />
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="aadhaar">Aadhaar Number</Label>
-              <Input id="aadhaar" required />
+              <Input id="aadhaar" value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} required />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="designation">Designation</Label>
-              <Select name="designation" required>
+              <Select name="designation" onValueChange={setRole} value={role} required>
                 <SelectTrigger id="designation">
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
@@ -103,7 +135,7 @@ export default function RegisterPage() {
             
              <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
 
             <Button type="submit" className="w-full" disabled={isLoading}>

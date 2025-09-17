@@ -2,7 +2,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpen, FileText, ShoppingCart, LogOut, User, Soup, ClipboardList, LayoutDashboard, Settings, CircleDollarSign, Shield, Warehouse, Truck } from 'lucide-react';
+import { BookOpen, FileText, ShoppingCart, LogOut, User, Soup, ClipboardList, LayoutDashboard, Settings, CircleDollarSign, Shield, Warehouse, Truck, Users } from 'lucide-react';
 import Link from 'next/link';
 
 import {
@@ -38,6 +38,7 @@ const links = [
   { href: '/suppliers', label: 'Suppliers', icon: Truck, roles: ['Manager'] },
   { href: '/reports', label: 'Reports', icon: FileText, roles: ['Manager'] },
   { href: '/menu-management', label: 'Menu Management', icon: Settings, roles: ['Manager'] },
+  { href: '/user-management', label: 'User Management', icon: Users, roles: ['Manager'] },
   { href: '/admin', label: 'Admin', icon: Shield, roles: ['Manager'] },
   { href: '/attendance', label: 'Attendance', icon: ClipboardList, roles: ['Dishwasher', 'Manager', 'Service Boy', 'Chef', 'Waiter', 'Assistant Chef'] },
 ];
