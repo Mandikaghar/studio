@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "mandi",
+      "description": "Chicken Mandi",
+      "imageUrl": "https://picsum.photos/seed/mandi/600/400",
+      "imageHint": "mandi rice"
+    },
+    {
+      "id": "shawarma",
+      "description": "Chicken Shawarma",
+      "imageUrl": "https://picsum.photos/seed/shawarma/600/400",
+      "imageHint": "shawarma wrap"
+    },
+    {
+      "id": "kabsa",
+      "description": "Lamb Kabsa",
+      "imageUrl": "https://picsum.photos/seed/kabsa/600/400",
+      "imageHint": "kabsa rice"
+    },
+    {
+      "id": "hummus",
+      "description": "Hummus with pita bread",
+      "imageUrl": "https://picsum.photos/seed/hummus/600/400",
+      "imageHint": "hummus pita"
+    },
+    {
+      "id": "falafel",
+      "description": "Falafel plate",
+      "imageUrl": "https://picsum.photos/seed/falafel/600/400",
+      "imageHint": "falafel plate"
+    },
+    {
+      "id": "kunafa",
+      "description": "Kunafa dessert",
+      "imageUrl": "https://picsum.photos/seed/kunafa/600/400",
+      "imageHint": "kunafa dessert"
+    },
+    {
+      "id": "biryani",
+      "description": "Mutton Biryani",
+      "imageUrl": "https://picsum.photos/seed/biryani/600/400",
+      "imageHint": "biryani rice"
+    },
+    {
+      "id": "grill-chicken",
+      "description": "Grilled Chicken",
+      "imageUrl": "https://picsum.photos/seed/grill-chicken/600/400",
+      "imageHint": "grilled chicken"
+    }
+  ]
 }
