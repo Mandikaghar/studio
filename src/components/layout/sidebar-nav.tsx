@@ -28,9 +28,9 @@ import {
 } from '../ui/dropdown-menu';
 
 const links = [
-  { href: '/menu', label: 'Menu', icon: BookOpen },
-  { href: '/order', label: 'Current Order', icon: ShoppingCart },
-  { href: '/reports', label: 'Reports', icon: FileText },
+  { href: '/menu', label: 'Menu', icon: BookOpen, roles: ['Manager', 'Service Boy'] },
+  { href: '/order', label: 'Current Order', icon: ShoppingCart, roles: ['Manager', 'Service Boy'] },
+  { href: '/reports', label: 'Reports', icon: FileText, roles: ['Manager'] },
 ];
 
 export default function SidebarNav() {
@@ -43,6 +43,8 @@ export default function SidebarNav() {
     logout();
     router.push('/login');
   };
+  
+  const visibleLinks = links.filter(link => user?.role && link.roles.includes(user.role));
 
   return (
     <>
@@ -51,7 +53,7 @@ export default function SidebarNav() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {links.map((link) => (
+          {visibleLinks.map((link) => (
             <SidebarMenuItem key={link.href}>
               <SidebarMenuButton
                 asChild
@@ -86,7 +88,7 @@ export default function SidebarNav() {
               </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="right" align="start" className="w-56">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuLabel>My Account ({user.role})</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />

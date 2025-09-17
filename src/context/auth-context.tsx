@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -7,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 type User = {
   name: string;
   email: string;
+  role: string;
 };
 
 type AuthContextType = {
@@ -20,7 +20,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const AUTH_STORAGE_KEY = 'auth-user';
-const publicRoutes = ['/login'];
+const publicRoutes = ['/login', '/register'];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);

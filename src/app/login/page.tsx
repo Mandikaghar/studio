@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -16,10 +15,19 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth-context';
 import { Logo } from '@/components/logo';
+import Link from 'next/link';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('manager@example.com');
+  const [password, setPassword] = useState('password');
+  const [role, setRole] = useState('Manager');
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
@@ -33,11 +41,12 @@ export default function LoginPage() {
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     try {
-      if (email === 'test@example.com' && password === 'password') {
-        login({ email, name: 'Demo User' });
+      // This is a simplified login logic. In a real app, you'd verify credentials against a database.
+      if ( (email === 'manager@example.com' || email === 'service@example.com' || email === 'chef@example.com') && password === 'password') {
+        login({ email, name: role, role });
         toast({
           title: 'Login Successful',
-          description: 'Welcome back!',
+          description: `Welcome back, ${role}!`,
         });
         router.push('/menu');
       } else {
@@ -47,7 +56,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: (error as Error).message || 'Please check your email and password.',
+        description: (error as Error).message || 'Please check your credentials and role.',
       });
     } finally {
       setIsLoading(false);
@@ -72,7 +81,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="test@example.com"
+                placeholder="manager@example.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -91,11 +100,31 @@ export default function LoginPage() {
                 autoComplete="current-password"
               />
             </div>
+             <div className="space-y-2">
+              <Label htmlFor="role">Role</Label>
+              <Select value={role} onValueChange={setRole}>
+                <SelectTrigger id="role">
+                  <SelectValue placeholder="Select your role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Manager">Manager</SelectItem>
+                  <SelectItem value="Service Boy">Service Boy</SelectItem>
+                  <SelectItem value="Chef">Chef</SelectItem>
+                  <SelectItem value="Dishwasher">Dishwasher</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? 'Logging in...' : 'Login'}
             </Button>
+            <div className="text-center text-sm">
+              Don't have an account?{' '}
+              <Link href="/register" className="underline">
+                Register
+              </Link>
+            </div>
             <p className="text-xs text-center text-muted-foreground pt-2">
-                Use <code className="font-code bg-muted px-1 py-0.5 rounded">test@example.com</code> and <code className="font-code bg-muted px-1 py-0.5 rounded">password</code> to log in.
+                Use email <code className="font-code bg-muted px-1 py-0.5 rounded">manager@example.com</code> and password <code className="font-code bg-muted px-1 py-0.5 rounded">password</code> to log in as a Manager.
             </p>
           </form>
         </CardContent>
