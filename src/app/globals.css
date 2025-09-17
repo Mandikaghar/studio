@@ -108,3 +108,20 @@
     margin: 1mm;
   }
 }
+
+@layer utilities {
+  @keyframes fall {
+    0% {
+      transform: translateY(-10vh) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(105vh) rotate(720deg);
+      opacity: 0.5;
+    }
+  }
+
+  .animate-fall {
+    animation: fall linear infinite;
+  }
+}

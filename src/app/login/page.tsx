@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth-context';
 import { Logo } from '@/components/logo';
 import Link from 'next/link';
+import { FallingFood } from '@/components/animations/falling-food';
 
 export default function LoginPage() {
   const [credential, setCredential] = useState('manager@example.com');
@@ -59,8 +60,9 @@ export default function LoginPage() {
     }
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-sm">
+    <div className="relative flex min-h-screen items-center justify-center bg-background p-4 overflow-hidden">
+      <FallingFood />
+      <Card className="w-full max-w-sm z-10">
         <CardHeader className="text-center">
             <div className="mx-auto mb-2">
                 <Logo />
