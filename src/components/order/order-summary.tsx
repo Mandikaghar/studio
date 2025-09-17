@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -30,6 +31,8 @@ export default function OrderSummary() {
     customerPhone,
     setCustomerPhone,
     clearOrder,
+    paymentMethod,
+    setPaymentMethod
   } = useOrder();
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
 
@@ -111,7 +114,7 @@ export default function OrderSummary() {
                 <Input id="table-number" value={tableNumber} onChange={(e) => setTableNumber(e.target.value)} placeholder="e.g., 14" />
               </div>
             ) : (
-              <div className="space-y-2">
+                 <div className="space-y-2">
                 <div>
                   <Label htmlFor="customer-name">Customer Name</Label>
                   <Input id="customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="e.g., John Doe"/>
@@ -119,6 +122,34 @@ export default function OrderSummary() {
                 <div>
                   <Label htmlFor="customer-phone">Customer Phone</Label>
                   <Input id="customer-phone" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="e.g., 9876543210"/>
+                </div>
+              </div>
+            )}
+             <Separator />
+             <div>
+                <Label>Payment Intention</Label>
+                 <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'cash' | 'bharatpe' | 'due')} className="flex space-x-4 pt-2">
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="cash" id="pay-cash" />
+                        <Label htmlFor="pay-cash">Paying Now</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="due" id="pay-due" />
+                        <Label htmlFor="pay-due">Pay Later (Due)</Label>
+                    </div>
+                </RadioGroup>
+            </div>
+
+            {paymentMethod === 'due' && (
+              <div className="space-y-2 pt-2 border-t">
+                 <p className="text-sm text-muted-foreground">Enter customer details for the due payment.</p>
+                <div>
+                  <Label htmlFor="due-customer-name">Customer Name</Label>
+                  <Input id="due-customer-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="e.g., John Doe"/>
+                </div>
+                <div>
+                  <Label htmlFor="due-customer-phone">Customer Phone</Label>
+                  <Input id="due-customer-phone" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="e.g., 9876543210"/>
                 </div>
               </div>
             )}
@@ -154,3 +185,4 @@ export default function OrderSummary() {
     </div>
   );
 }
+

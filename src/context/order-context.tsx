@@ -1,12 +1,25 @@
+
 'use client';
 
 import type { MenuItem } from '@/lib/data';
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 
 export type OrderItem = {
   menuItem: MenuItem;
   quantity: number;
 };
+
+export type DuePayment = {
+    id: string;
+    customerName: string;
+    customerPhone: string;
+    amount: number;
+    date: Date;
+    status: 'paid' | 'unpaid';
+    paidDate?: Date;
+}
+
+const DUE_PAYMENTS_STORAGE_KEY = 'due-payments';
 
 type OrderContextType = {
   items: OrderItem[];
@@ -26,6 +39,11 @@ type OrderContextType = {
   setCustomerName: (name: string) => void;
   customerPhone: string;
   setCustomerPhone: (phone: string) => void;
+  paymentMethod: 'cash' | 'bharatpe' | 'due';
+  setPaymentMethod: (method: 'cash' | 'bharatpe' | 'due') => void;
+  duePayments: DuePayment[];
+  addDuePayment: (payment: DuePayment) => void;
+  updateDuePaymentStatus: (id: string, status: 'paid') => void;
 };
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
@@ -38,6 +56,29 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   const [tableNumber, setTableNumber] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bharatpe' | 'due'>('cash');
+  const [duePayments, setDuePayments] = useState<DuePayment[]>([]);
+  
+  useEffect(() => {
+    const savedDuePayments = localStorage.getItem(DUE_PAYMENTS_STORAGE_KEY);
+    if (savedDuePayments) {
+        try {
+             const parsed: DuePayment[] = JSON.parse(savedDuePayments).map((p: any) => ({
+                ...p,
+                date: new Date(p.date),
+                paidDate: p.paidDate ? new Date(p.paidDate) : undefined,
+             }));
+             setDuePayments(parsed);
+        } catch (error) {
+            console.error("Failed to parse due payments from localStorage", error);
+            setDuePayments([]);
+        }
+    }
+  }, []);
+
+  const updateDuePaymentsInStorage = (updatedPayments: DuePayment[]) => {
+    localStorage.setItem(DUE_PAYMENTS_STORAGE_KEY, JSON.stringify(updatedPayments));
+  };
 
 
   const addItem = (menuItem: MenuItem, quantity = 1) => {
@@ -75,6 +116,19 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     setTableNumber('');
     setCustomerName('');
     setCustomerPhone('');
+    setPaymentMethod('cash');
+  };
+  
+  const addDuePayment = (payment: DuePayment) => {
+      const updatedPayments = [...duePayments, payment];
+      setDuePayments(updatedPayments);
+      updateDuePaymentsInStorage(updatedPayments);
+  };
+  
+  const updateDuePaymentStatus = (id: string, status: 'paid') => {
+      const updatedPayments = duePayments.map(p => p.id === id ? {...p, status, paidDate: new Date()} : p);
+      setDuePayments(updatedPayments);
+      updateDuePaymentsInStorage(updatedPayments);
   };
 
   const { totalItems, subtotal, tax, total } = useMemo(() => {
@@ -106,6 +160,11 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     setCustomerName,
     customerPhone,
     setCustomerPhone,
+    paymentMethod,
+    setPaymentMethod,
+    duePayments,
+    addDuePayment,
+    updateDuePaymentStatus,
   };
 
   return (

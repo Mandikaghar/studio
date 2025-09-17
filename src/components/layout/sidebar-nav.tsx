@@ -2,7 +2,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpen, FileText, ShoppingCart, LogOut, User, Soup, ClipboardList, LayoutDashboard, Settings } from 'lucide-react';
+import { BookOpen, FileText, ShoppingCart, LogOut, User, Soup, ClipboardList, LayoutDashboard, Settings, CircleDollarSign } from 'lucide-react';
 import Link from 'next/link';
 
 import {
@@ -33,6 +33,7 @@ const links = [
   { href: '/menu', label: 'Menu', icon: BookOpen, roles: ['Manager', 'Service Boy'] },
   { href: '/order', label: 'Current Order', icon: ShoppingCart, roles: ['Manager', 'Service Boy'] },
   { href: '/kitchen', label: 'Kitchen Display', icon: Soup, roles: ['Chef', 'Manager'] },
+  { href: '/due-payments', label: 'Due Payments', icon: CircleDollarSign, roles: ['Manager'] },
   { href: '/reports', label: 'Reports', icon: FileText, roles: ['Manager'] },
   { href: '/menu-management', label: 'Menu Management', icon: Settings, roles: ['Manager'] },
   { href: '/attendance', label: 'Attendance', icon: ClipboardList, roles: ['Dishwasher', 'Manager', 'Service Boy', 'Chef'] },
@@ -49,7 +50,12 @@ export default function SidebarNav() {
     router.push('/login');
   };
   
-  const visibleLinks = links.filter(link => user?.role && link.roles.includes(user.role));
+  const visibleLinks = links.filter(link => user?.role && link.roles.includes(user.role)).sort((a,b) => {
+      // Keep attendance at the bottom
+      if (a.href === '/attendance') return 1;
+      if (b.href === '/attendance') return -1;
+      return 0;
+  });
 
   if (user?.role === 'Dishwasher') {
     // For dishwasher, we show a special simplified view, handled in the layout.
@@ -122,3 +128,4 @@ export default function SidebarNav() {
     </>
   );
 }
+

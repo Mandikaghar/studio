@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -11,9 +12,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { useOrder } from '@/context/order-context';
 import { Separator } from '@/components/ui/separator';
-import { Printer } from 'lucide-react';
+import { Printer, CookingPot, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { CookingPot } from 'lucide-react';
+import { useState } from 'react';
+import { Label } from '../ui/label';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Alert, AlertDescription } from '../ui/alert';
 
 type BillModalProps = {
   isOpen: boolean;
@@ -29,25 +33,57 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
     orderType,
     tableNumber,
     customerName,
+    customerPhone,
     clearOrder,
+    paymentMethod,
+    setPaymentMethod,
+    addDuePayment,
   } = useOrder();
   const { toast } = useToast();
+  const [error, setError] = useState<string | null>(null);
 
   const handlePrint = () => {
     window.print();
   };
   
-  const handleCloseAndClear = () => {
+  const handleFinalizeAndClear = () => {
+    setError(null);
+    if (paymentMethod === 'due' && (!customerName || !customerPhone)) {
+        setError('Customer Name and Phone are required for due payments.');
+        return;
+    }
+
+    if (paymentMethod === 'due') {
+        const duePayment = {
+            id: `DUE-${Date.now()}`,
+            customerName: customerName,
+            customerPhone: customerPhone,
+            amount: total,
+            date: new Date(),
+            status: 'unpaid' as const
+        };
+        addDuePayment(duePayment);
+    }
+    
+    toast({
+        title: "Order Finalized",
+        description: `Payment marked as ${paymentMethod}. The order has been cleared.`,
+    });
+    
+    // Reset state and close modal
     onOpenChange(false);
     clearOrder();
-    toast({
-        title: "Order Cleared",
-        description: "The current order has been cleared successfully.",
-    });
+    setPaymentMethod('cash');
+    setError(null);
+  }
+
+  const handleClose = () => {
+    onOpenChange(false);
+    setError(null);
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-md p-0">
         <div className="printable-area p-6">
           <DialogHeader className="text-center space-y-2 mb-4">
@@ -71,6 +107,7 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
             ) : (
               <p><strong>Customer:</strong> {customerName || 'N/A'}</p>
             )}
+             {customerPhone && <p><strong>Phone:</strong> {customerPhone}</p>}
           </div>
 
           <Separator />
@@ -108,20 +145,44 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
               <span>₹{total.toFixed(2)}</span>
             </div>
           </div>
+          
+           <div className="no-print mt-6 space-y-4">
+            <Separator />
+             <h3 className="font-semibold text-lg">Payment Method</h3>
+              <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as 'cash' | 'bharatpe' | 'due')} className="flex space-x-4">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="cash" id="cash" />
+                  <Label htmlFor="cash">Cash</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="bharatpe" id="bharatpe" />
+                  <Label htmlFor="bharatpe">BharatPe (UPI)</Label>
+                </div>
+                 <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="due" id="due" />
+                  <Label htmlFor="due">Due Amount</Label>
+                </div>
+              </RadioGroup>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+           </div>
 
-          <Separator />
 
-          <div className="text-center mt-6 text-xs text-muted-foreground">
+          <div className="text-center mt-6 text-xs text-muted-foreground printable-area">
             <p>Thank you for visiting!</p>
           </div>
         </div>
 
         <DialogFooter className="p-6 pt-0 no-print">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+          <Button variant="outline" onClick={handleClose}>Close</Button>
           <Button onClick={handlePrint}>
             <Printer className="mr-2 h-4 w-4" /> Print Bill
           </Button>
-          <Button variant="secondary" onClick={handleCloseAndClear}>Finalize & Clear Order</Button>
+          <Button variant="secondary" onClick={handleFinalizeAndClear}>Finalize & Clear Order</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
