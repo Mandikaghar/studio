@@ -1,7 +1,8 @@
+
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpen, FileText, ShoppingCart, LogOut, User, Soup } from 'lucide-react';
+import { BookOpen, FileText, ShoppingCart, LogOut, User, Soup, ClipboardList } from 'lucide-react';
 import Link from 'next/link';
 
 import {
@@ -32,6 +33,7 @@ const links = [
   { href: '/order', label: 'Current Order', icon: ShoppingCart, roles: ['Manager', 'Service Boy'] },
   { href: '/kitchen', label: 'Kitchen Display', icon: Soup, roles: ['Chef', 'Manager'] },
   { href: '/reports', label: 'Reports', icon: FileText, roles: ['Manager'] },
+  { href: '/attendance', label: 'Attendance', icon: ClipboardList, roles: ['Dishwasher'] },
 ];
 
 export default function SidebarNav() {
@@ -46,6 +48,10 @@ export default function SidebarNav() {
   };
   
   const visibleLinks = links.filter(link => user?.role && link.roles.includes(user.role));
+
+  if (user?.role === 'Dishwasher') {
+    return null; // Don't render sidebar for Dishwasher, as they are redirected
+  }
 
   return (
     <>

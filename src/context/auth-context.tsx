@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -49,7 +50,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!isAuthenticated && !isPublicRoute) {
       router.push('/login');
-    } else if (isAuthenticated && isPublicRoute) {
+    } else if (isAuthenticated && user.role === 'Dishwasher' && pathname !== '/attendance') {
+        router.push('/attendance');
+    }
+    else if (isAuthenticated && isPublicRoute) {
       router.push('/menu');
     }
   }, [user, isLoading, pathname, router]);
@@ -63,6 +67,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    // Also clear attendance data on logout
+    localStorage.removeItem('todayPunches');
     router.push('/login');
   };
 
@@ -73,6 +79,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     logout,
     isLoading,
   };
+    
+  // Don't show sidebar layout for attendance page
+  if (user?.role === 'Dishwasher') {
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  }
 
   if (isLoading || (!user && !publicRoutes.includes(pathname))) {
       return (
