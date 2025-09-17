@@ -15,6 +15,7 @@ const RESTAURANT_LOCATION = {
   longitude: 79.2300, // Example: Husnabad Longitude
 };
 const MAX_DISTANCE_METERS = 200; // Max distance from restaurant to allow punch-in
+const ATTENDANCE_STORAGE_KEY = 'attendance-punches';
 // --- End Configuration ---
 
 type Punch = {
@@ -53,24 +54,41 @@ export default function AttendancePage() {
 
   useEffect(() => {
     // Load today's punches from local storage on component mount
-    const savedPunches = localStorage.getItem('todayPunches');
+    const savedPunches = localStorage.getItem(ATTENDANCE_STORAGE_KEY);
     if (savedPunches) {
-      const parsedPunches: Punch[] = JSON.parse(savedPunches).map((p: any) => ({
-        ...p,
-        timestamp: new Date(p.timestamp),
-      }));
-      setPunches(parsedPunches);
-      if (parsedPunches.length > 0) {
-        setStatus(parsedPunches[parsedPunches.length - 1].type);
+      try {
+        const parsedPunches: Punch[] = JSON.parse(savedPunches).map((p: any) => ({
+          ...p,
+          timestamp: new Date(p.timestamp),
+        }));
+        
+        const today = new Date();
+        const todaysPunches = parsedPunches.filter(p => new Date(p.timestamp).toDateString() === today.toDateString());
+
+        setPunches(todaysPunches);
+        if (todaysPunches.length > 0) {
+          setStatus(todaysPunches[todaysPunches.length - 1].type === 'IN' ? 'IN' : 'OUT');
+        }
+      } catch (error) {
+        console.error("Failed to parse punches from localStorage", error);
+        localStorage.removeItem(ATTENDANCE_STORAGE_KEY); // Clear corrupted data
       }
     }
-    
-    verifyLocation();
   }, []);
 
-  const verifyLocation = () => {
+  // Update localStorage whenever punches change
+  useEffect(() => {
+    // We only store today's punches. We filter again to be sure.
+    const today = new Date();
+    const todaysPunches = punches.filter(p => new Date(p.timestamp).toDateString() === today.toDateString());
+    localStorage.setItem(ATTENDANCE_STORAGE_KEY, JSON.stringify(todaysPunches));
+  }, [punches]);
+  
+
+  const handlePunch = () => {
     setIsLoading(true);
     setLocationError(null);
+
     if (!navigator.geolocation) {
       setLocationError('Geolocation is not supported by your browser.');
       setIsLoading(false);
@@ -89,123 +107,117 @@ export default function AttendancePage() {
 
         if (distance <= MAX_DISTANCE_METERS) {
           setIsWithinRange(true);
-          setLocationError(null);
+          const newPunchType = status === 'OUT' ? 'IN' : 'OUT';
+          const newPunch: Punch = { type: newPunchType, timestamp: new Date() };
+
+          setPunches((prev) => [...prev, newPunch]);
+          setStatus(newPunchType);
+
+          toast({
+            title: `Punched ${newPunchType}`,
+            description: `Successfully recorded attendance at ${newPunch.timestamp.toLocaleTimeString()}`,
+          });
+
         } else {
           setIsWithinRange(false);
           setLocationError(
-            `You are too far from the restaurant to punch in/out. Distance: ${Math.round(distance)}m`
+            `You are ${Math.round(distance)} meters away. You must be within ${MAX_DISTANCE_METERS} meters of the restaurant to punch in/out.`
           );
         }
         setIsLoading(false);
       },
       (error) => {
+        let message = 'An unknown error occurred.';
         switch (error.code) {
           case error.PERMISSION_DENIED:
-            setLocationError('Location access was denied. Please enable it in your browser settings.');
+            message = 'You denied the request for Geolocation. Please enable location services in your browser settings.';
             break;
           case error.POSITION_UNAVAILABLE:
-            setLocationError('Location information is unavailable.');
+            message = 'Location information is unavailable.';
             break;
           case error.TIMEOUT:
-            setLocationError('The request to get user location timed out.');
-            break;
-          default:
-            setLocationError('An unknown error occurred while getting location.');
+            message = 'The request to get user location timed out.';
             break;
         }
-        setIsWithinRange(false);
+        setLocationError(message);
         setIsLoading(false);
-      }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
 
-  const handlePunch = () => {
-    const newPunch: Punch = {
-      type: status === 'OUT' ? 'IN' : 'OUT',
-      timestamp: new Date(),
-    };
-
-    const updatedPunches = [...punches, newPunch];
-    setPunches(updatedPunches);
-    setStatus(newPunch.type);
-    localStorage.setItem('todayPunches', JSON.stringify(updatedPunches));
-
-    toast({
-      title: `Successfully Punched ${newPunch.type}`,
-      description: `Time: ${newPunch.timestamp.toLocaleTimeString()}`,
-    });
-  };
+  const lastPunch = punches.length > 0 ? punches[punches.length - 1] : null;
 
   return (
-    <div className="h-screen flex items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl font-headline">Employee Attendance</CardTitle>
-          <CardDescription>Punch in or out to record your attendance.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {locationError && (
-            <Alert variant="destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Location Error</AlertTitle>
-              <AlertDescription>{locationError}</AlertDescription>
-            </Alert>
-          )}
-          <div className="flex flex-col items-center gap-4">
-            <p className="font-semibold">Your current status:</p>
-            <span
-              className={`px-4 py-2 rounded-full font-bold text-lg ${
-                status === 'IN' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
-              }`}
-            >
-              {status === 'IN' ? 'Punched In' : 'Punched Out'}
-            </span>
+    <div className="p-4 md:p-8">
+       <header className="mb-8">
+        <h1 className="text-3xl font-bold font-headline">Staff Attendance</h1>
+        <p className="text-muted-foreground">
+          Punch in and out for your shift. Location access is required.
+        </p>
+      </header>
 
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={handlePunch}
-              disabled={isLoading || !isWithinRange}
-            >
-              <Clock className="mr-2" />
-              {isLoading
-                ? 'Verifying Location...'
-                : status === 'OUT'
-                ? 'Punch In'
-                : 'Punch Out'}
-            </Button>
-             <Button
-              size="sm"
-              variant="outline"
-              onClick={verifyLocation}
-              disabled={isLoading}
-            >
-              <MapPin className="mr-2" />
-              Re-check Location
-            </Button>
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="font-semibold">Today's Activity</h3>
-            <div className="max-h-48 overflow-y-auto border rounded-md p-2 space-y-1">
-                {punches.length === 0 ? (
-                    <p className="text-center text-sm text-muted-foreground p-4">No punches recorded today.</p>
-                ) : (
-                    punches.map((punch, index) => (
-                        <div key={index} className="flex justify-between items-center text-sm p-1 bg-muted rounded-sm">
-                            <span className={`font-semibold ${punch.type === 'IN' ? 'text-green-600' : 'text-red-600'}`}>
-                                Punched {punch.type}
-                            </span>
-                            <span className="text-muted-foreground">
-                                {punch.timestamp.toLocaleTimeString()}
-                            </span>
-                        </div>
-                    ))
+      <div className="grid gap-8 md:grid-cols-2">
+        <Card>
+            <CardHeader>
+                <CardTitle>Time Clock</CardTitle>
+                <CardDescription>
+                    Your current status is: <span className={`font-bold ${status === 'IN' ? 'text-green-500' : 'text-red-500'}`}>{status}</span>
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <Button
+                    size="lg"
+                    className="w-full text-lg py-8"
+                    onClick={handlePunch}
+                    disabled={isLoading}
+                >
+                    <Clock className="mr-4" />
+                    {isLoading ? 'Getting location...' : `Punch ${status === 'OUT' ? 'IN' : 'OUT'}`}
+                </Button>
+                {locationError && (
+                    <Alert variant="destructive">
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertTitle>Location Error</AlertTitle>
+                        <AlertDescription>
+                            {locationError}
+                        </AlertDescription>
+                    </Alert>
                 )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+                {lastPunch && (
+                    <div className="text-sm text-center text-muted-foreground pt-4">
+                        Last punch: {lastPunch.type} at {lastPunch.timestamp.toLocaleTimeString()}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle>Today's Punches</CardTitle>
+                 <CardDescription>
+                    A log of your punches for today, {new Date().toLocaleDateString()}.
+                 </CardDescription>
+            </CardHeader>
+            <CardContent>
+                {punches.length === 0 ? (
+                    <p className="text-muted-foreground text-center">No punches recorded today.</p>
+                ) : (
+                    <ul className="space-y-2">
+                       {punches.map((punch, index) => (
+                           <li key={index} className="flex justify-between items-center p-2 bg-muted/50 rounded-md">
+                               <span className={`font-semibold ${punch.type === 'IN' ? 'text-green-600' : 'text-red-600'}`}>
+                                   PUNCH {punch.type}
+                               </span>
+                               <span className="text-muted-foreground">{punch.timestamp.toLocaleTimeString()}</span>
+                           </li>
+                       ))}
+                    </ul>
+                )}
+            </CardContent>
+        </Card>
+      </div>
+
     </div>
   );
 }

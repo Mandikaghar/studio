@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -69,9 +68,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-    // Also clear attendance data on logout
-    localStorage.removeItem('todayPunches');
+    // Clear all local storage on logout for a clean slate
+    localStorage.clear();
     router.push('/login');
   };
 
