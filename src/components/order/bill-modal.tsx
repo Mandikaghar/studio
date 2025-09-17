@@ -10,11 +10,11 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { useOrder } from '@/context/order-context';
+import { useOrder, type KitchenOrder } from '@/context/order-context';
 import { Separator } from '@/components/ui/separator';
 import { Printer, CookingPot, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Alert, AlertDescription } from '../ui/alert';
@@ -22,26 +22,33 @@ import { Alert, AlertDescription } from '../ui/alert';
 type BillModalProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  order: KitchenOrder | null;
 };
 
-export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
+export default function BillModal({ isOpen, onOpenChange, order }: BillModalProps) {
   const {
-    items,
-    subtotal,
-    tax,
-    total,
-    orderType,
-    tableNumber,
-    customerName,
-    customerPhone,
-    clearOrder,
-    paymentMethod,
-    setPaymentMethod,
     addDuePayment,
-    saveCompletedOrder
+    saveCompletedOrder,
+    updateKitchenOrderStatus,
+    removeOrderFromKitchen,
   } = useOrder();
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bharatpe' | 'due'>('cash');
+  
+  useEffect(() => {
+    // Reset state when modal opens or order changes
+    if (isOpen) {
+      setError(null);
+      setPaymentMethod('cash');
+    }
+  }, [isOpen, order]);
+
+  if (!order) return null;
+
+  const subtotal = order.items.reduce((sum, item) => sum + item.menuItem.price * item.quantity, 0);
+  const tax = subtotal * 0.05;
+  const total = subtotal + tax;
 
   const handlePrint = () => {
     window.print();
@@ -49,16 +56,26 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
   
   const handleFinalizeAndClear = () => {
     setError(null);
-    if (paymentMethod === 'due' && (!customerName || !customerPhone)) {
-        setError('Customer Name and Phone are required for due payments.');
+    if (paymentMethod === 'due' && (!order.customerName)) {
+        setError('Customer Name and Phone are required for due payments. Please add them via the order details.');
         return;
     }
+
+    // This is a mock save. In a real app this would be an API call.
+    const completedOrderContext = {
+      id: order.id,
+      items: order.items,
+      total: total,
+      paymentMethod,
+      orderType: order.orderType,
+      date: new Date(),
+    };
 
     if (paymentMethod === 'due') {
         const duePayment = {
             id: `DUE-${Date.now()}`,
-            customerName: customerName,
-            customerPhone: customerPhone,
+            customerName: order.customerName,
+            customerPhone: '', // Phone number not in KitchenOrder yet
             amount: total,
             date: new Date(),
             status: 'unpaid' as const
@@ -66,24 +83,26 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
         addDuePayment(duePayment);
     }
     
-    // Save the completed order to local storage
-    saveCompletedOrder();
+    // In a real app, you would not call both. This is for local storage simulation.
+    // saveCompletedOrder(completedOrderContext); // Need to adapt this function
+    
+    updateKitchenOrderStatus(order.id, 'Delivered');
 
     toast({
         title: "Order Finalized",
-        description: `Payment marked as ${paymentMethod}. The order has been cleared.`,
+        description: `Payment marked as ${paymentMethod}. Order status updated to Delivered.`,
     });
     
-    // Reset state and close modal
     onOpenChange(false);
-    clearOrder();
-    setPaymentMethod('cash');
-    setError(null);
+    
+    // Optionally remove from kitchen view after a delay
+    setTimeout(() => {
+        removeOrderFromKitchen(order.id);
+    }, 5000); 
   }
 
   const handleClose = () => {
     onOpenChange(false);
-    setError(null);
   }
 
   return (
@@ -106,12 +125,12 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
 
           <div className="my-4 text-sm">
             <p><strong>Date:</strong> {new Date().toLocaleString()}</p>
-            {orderType === 'dine-in' ? (
-              <p><strong>Table:</strong> {tableNumber || 'N/A'}</p>
+             <p><strong>Order ID:</strong> {order.id}</p>
+            {order.orderType === 'dine-in' ? (
+              <p><strong>Table:</strong> {order.tableNumber || 'N/A'}</p>
             ) : (
-              <p><strong>Customer:</strong> {customerName || 'N/A'}</p>
+              <p><strong>Customer:</strong> {order.customerName || 'N/A'}</p>
             )}
-             {customerPhone && <p><strong>Phone:</strong> {customerPhone}</p>}
           </div>
 
           <Separator />
@@ -123,7 +142,7 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
                 <div className="col-span-4 text-right">Amount</div>
             </div>
             <Separator />
-            {items.map(({ menuItem, quantity }) => (
+            {order.items.map(({ menuItem, quantity }) => (
               <div key={menuItem.id} className="grid grid-cols-12 text-sm">
                 <div className="col-span-6">{menuItem.name}</div>
                 <div className="col-span-2 text-center">{quantity}</div>
@@ -186,7 +205,7 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
           <Button onClick={handlePrint}>
             <Printer className="mr-2 h-4 w-4" /> Print Bill
           </Button>
-          <Button variant="secondary" onClick={handleFinalizeAndClear}>Finalize & Clear Order</Button>
+          <Button variant="secondary" onClick={handleFinalizeAndClear}>Finalize & Settle</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

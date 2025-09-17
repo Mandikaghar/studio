@@ -1,7 +1,7 @@
 
 'use client';
 
-import { DollarSign, ShoppingBag, Utensils, User as UserIcon } from 'lucide-react';
+import { DollarSign, ShoppingBag, Utensils, User as UserIcon, Printer } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -18,6 +18,10 @@ import {
   ChartTooltipContent,
 } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, Pie, PieChart, Cell } from 'recharts';
+import { useOrder, type KitchenOrder, type OrderStatus } from '@/context/order-context';
+import { useState } from 'react';
+import BillModal from '@/components/order/bill-modal';
+import { Button } from '@/components/ui/button';
 
 // Mock Data
 const summaryData = {
@@ -41,31 +45,37 @@ const paymentMethodsData = [
 ];
 const PIE_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))'];
 
-
-const recentOrders = [
-    { id: 'ORD-098', type: 'Dine-In', table: '8', status: 'Delivered', total: 1250 },
-    { id: 'ORD-097', type: 'Takeaway', customer: 'Rohan', status: 'Ready', total: 850 },
-    { id: 'ORD-096', type: 'Dine-In', table: '3', status: 'Preparing', total: 2400 },
-    { id: 'ORD-095', type: 'Dine-In', table: '11', status: 'Delivered', total: 600 },
-    { id: 'ORD-094', type: 'Takeaway', customer: 'Priya', status: 'Picked Up', total: 180 },
-];
-
-const getStatusColor = (status: string) => {
+const getStatusColor = (status: OrderStatus) => {
     switch (status) {
         case 'Delivered':
-        case 'Picked Up':
-            return 'bg-green-500/20 text-green-500 border-green-500/30';
+            return 'bg-gray-500/20 text-gray-500 border-gray-500/30';
         case 'Ready':
-            return 'bg-yellow-500/20 text-yellow-500 border-yellow-500/30';
+            return 'bg-green-500/20 text-green-500 border-green-500/30';
+        case 'Confirmed':
+             return 'bg-purple-500/20 text-purple-500 border-purple-500/30';
         case 'Preparing':
-            return 'bg-blue-500/20 text-blue-500 border-blue-500/30';
+            return 'bg-yellow-500/20 text-yellow-500 border-yellow-500/30';
+        case 'New':
+             return 'bg-blue-500/20 text-blue-500 border-blue-500/30';
         default:
             return 'bg-gray-500/20 text-gray-500 border-gray-500/30';
     }
 };
 
 export default function DashboardPage() {
+  const { kitchenOrders } = useOrder();
+  const [selectedOrder, setSelectedOrder] = useState<KitchenOrder | null>(null);
+  const [isBillModalOpen, setIsBillModalOpen] = useState(false);
+
+  const handleGenerateBill = (order: KitchenOrder) => {
+    setSelectedOrder(order);
+    setIsBillModalOpen(true);
+  }
+
+  const activeOrders = kitchenOrders.filter(o => o.status !== 'Delivered' && o.status !== 'Cancelled');
+
   return (
+    <>
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
        <header className="mb-8">
           <h1 className="text-3xl font-bold font-headline">Manager Dashboard</h1>
@@ -87,12 +97,12 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <CardTitle className="text-sm font-medium">Active Orders</CardTitle>
             <ShoppingBag className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+{summaryData.totalOrders}</div>
-             <p className="text-xs text-muted-foreground">+18.1% from last month</p>
+            <div className="text-2xl font-bold">+{activeOrders.length}</div>
+             <p className="text-xs text-muted-foreground">{kitchenOrders.length} total orders today</p>
           </CardContent>
         </Card>
         <Card>
@@ -101,8 +111,8 @@ export default function DashboardPage() {
             <Utensils className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+{summaryData.dineInOrders}</div>
-            <p className="text-xs text-muted-foreground">70% of all orders</p>
+            <div className="text-2xl font-bold">+{kitchenOrders.filter(o => o.orderType === 'dine-in').length}</div>
+            <p className="text-xs text-muted-foreground">Today's Dine-in Orders</p>
           </CardContent>
         </Card>
         <Card>
@@ -111,8 +121,8 @@ export default function DashboardPage() {
             <UserIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+{summaryData.takeawayOrders}</div>
-            <p className="text-xs text-muted-foreground">30% of all orders</p>
+            <div className="text-2xl font-bold">+{kitchenOrders.filter(o => o.orderType === 'takeaway').length}</div>
+            <p className="text-xs text-muted-foreground">Today's Takeaway Orders</p>
           </CardContent>
         </Card>
       </div>
@@ -162,7 +172,7 @@ export default function DashboardPage() {
 
         <Card>
         <CardHeader>
-          <CardTitle>Recent Orders</CardTitle>
+          <CardTitle>Live Orders</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
@@ -173,26 +183,47 @@ export default function DashboardPage() {
                 <TableHead>Details</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-center">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentOrders.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="font-medium">{order.id}</TableCell>
-                  <TableCell>{order.type}</TableCell>
-                  <TableCell>
-                    {order.type === 'Dine-In' ? `Table ${order.table}` : order.customer}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={getStatusColor(order.status)}>{order.status}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">₹{order.total.toLocaleString()}</TableCell>
+              {kitchenOrders.length === 0 ? (
+                 <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">
+                        No orders have been sent to the kitchen yet today.
+                    </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                  kitchenOrders.map((order) => (
+                    <TableRow key={order.id}>
+                      <TableCell className="font-medium">{order.id.substring(0, 8)}...</TableCell>
+                      <TableCell>{order.orderType === 'dine-in' ? 'Dine-In' : 'Takeaway'}</TableCell>
+                      <TableCell>
+                        {order.orderType === 'dine-in' ? `Table ${order.tableNumber}` : order.customerName}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={getStatusColor(order.status)}>{order.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">₹{order.total.toLocaleString()}</TableCell>
+                      <TableCell className="text-center">
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleGenerateBill(order)}
+                            disabled={order.status === 'Delivered'}
+                          >
+                            <Printer className="mr-2 h-4 w-4" /> Bill / Settle
+                          </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
     </div>
+    <BillModal isOpen={isBillModalOpen} onOpenChange={setIsBillModalOpen} order={selectedOrder} />
+    </>
   );
 }

@@ -19,6 +19,20 @@ export type DuePayment = {
     paidDate?: Date;
 }
 
+export type OrderStatus = 'New' | 'Confirmed' | 'Preparing' | 'Ready' | 'Delivered' | 'Cancelled';
+
+export type KitchenOrder = {
+    id: string;
+    items: OrderItem[];
+    total: number;
+    orderType: 'dine-in' | 'takeaway';
+    tableNumber: string;
+    customerName: string;
+    timestamp: Date;
+    status: OrderStatus;
+}
+
+
 export type CompletedOrder = {
     id: string;
     items: OrderItem[];
@@ -30,6 +44,7 @@ export type CompletedOrder = {
 
 const DUE_PAYMENTS_STORAGE_KEY = 'due-payments';
 const COMPLETED_ORDERS_STORAGE_KEY = 'completed-orders';
+const KITCHEN_ORDERS_STORAGE_KEY = 'kitchen-orders';
 
 
 type OrderContextType = {
@@ -56,6 +71,10 @@ type OrderContextType = {
   addDuePayment: (payment: DuePayment) => void;
   updateDuePaymentStatus: (id: string, status: 'paid') => void;
   saveCompletedOrder: () => void;
+  kitchenOrders: KitchenOrder[];
+  sendOrderToKitchen: () => string;
+  updateKitchenOrderStatus: (orderId: string, status: OrderStatus) => void;
+  removeOrderFromKitchen: (orderId: string) => void;
 };
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
@@ -70,7 +89,10 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   const [customerPhone, setCustomerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bharatpe' | 'due'>('cash');
   const [duePayments, setDuePayments] = useState<DuePayment[]>([]);
+  const [kitchenOrders, setKitchenOrders] = useState<KitchenOrder[]>([]);
+
   
+  // Load data from localStorage on mount
   useEffect(() => {
     const savedDuePayments = localStorage.getItem(DUE_PAYMENTS_STORAGE_KEY);
     if (savedDuePayments) {
@@ -83,7 +105,19 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
              setDuePayments(parsed);
         } catch (error) {
             console.error("Failed to parse due payments from localStorage", error);
-            setDuePayments([]);
+        }
+    }
+    
+    const savedKitchenOrders = localStorage.getItem(KITCHEN_ORDERS_STORAGE_KEY);
+    if(savedKitchenOrders) {
+        try {
+            const parsed: KitchenOrder[] = JSON.parse(savedKitchenOrders).map((o: any) => ({
+                ...o,
+                timestamp: new Date(o.timestamp),
+            }));
+            setKitchenOrders(parsed);
+        } catch(error) {
+            console.error("Failed to parse kitchen orders from localStorage", error);
         }
     }
   }, []);
@@ -91,6 +125,10 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   const updateDuePaymentsInStorage = (updatedPayments: DuePayment[]) => {
     localStorage.setItem(DUE_PAYMENTS_STORAGE_KEY, JSON.stringify(updatedPayments));
   };
+  
+  const updateKitchenOrdersInStorage = (updatedOrders: KitchenOrder[]) => {
+      localStorage.setItem(KITCHEN_ORDERS_STORAGE_KEY, JSON.stringify(updatedOrders));
+  }
 
 
   const addItem = (menuItem: MenuItem, quantity = 1) => {
@@ -143,7 +181,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
       updateDuePaymentsInStorage(updatedPayments);
   };
 
-    const saveCompletedOrder = () => {
+  const saveCompletedOrder = () => {
         const newOrder: CompletedOrder = {
             id: `ORD-${Date.now()}`,
             items,
@@ -157,6 +195,36 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
         const updatedOrders = [...existingOrders, newOrder];
         localStorage.setItem(COMPLETED_ORDERS_STORAGE_KEY, JSON.stringify(updatedOrders));
     };
+
+    const sendOrderToKitchen = (): string => {
+        const orderId = `KIT-${Date.now()}`;
+        const newKitchenOrder: KitchenOrder = {
+            id: orderId,
+            items,
+            total,
+            orderType,
+            tableNumber,
+            customerName,
+            timestamp: new Date(),
+            status: 'New'
+        };
+        const updatedOrders = [...kitchenOrders, newKitchenOrder];
+        setKitchenOrders(updatedOrders);
+        updateKitchenOrdersInStorage(updatedOrders);
+        return orderId;
+    }
+    
+    const updateKitchenOrderStatus = (orderId: string, status: OrderStatus) => {
+        const updatedOrders = kitchenOrders.map(o => o.id === orderId ? {...o, status} : o);
+        setKitchenOrders(updatedOrders);
+        updateKitchenOrdersInStorage(updatedOrders);
+    }
+
+    const removeOrderFromKitchen = (orderId: string) => {
+        const updatedOrders = kitchenOrders.filter(o => o.id !== orderId);
+        setKitchenOrders(updatedOrders);
+        updateKitchenOrdersInStorage(updatedOrders);
+    }
 
 
   const { totalItems, subtotal, tax, total } = useMemo(() => {
@@ -193,7 +261,11 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     duePayments,
     addDuePayment,
     updateDuePaymentStatus,
-    saveCompletedOrder
+    saveCompletedOrder,
+    kitchenOrders,
+    sendOrderToKitchen,
+    updateKitchenOrderStatus,
+    removeOrderFromKitchen
   };
 
   return (

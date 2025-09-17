@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Minus, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Trash2, X, Send } from 'lucide-react';
 import { useOrder } from '@/context/order-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +12,18 @@ import { Separator } from '@/components/ui/separator';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import BillModal from './bill-modal';
 import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 export default function OrderSummary() {
   const {
@@ -32,9 +44,30 @@ export default function OrderSummary() {
     setCustomerPhone,
     clearOrder,
     paymentMethod,
-    setPaymentMethod
+    setPaymentMethod,
+    sendOrderToKitchen,
   } = useOrder();
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
+  const [lastOrderId, setLastOrderId] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const handleSendToKitchen = () => {
+    if (orderType === 'dine-in' && !tableNumber) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please enter a table number.' });
+        return;
+    }
+    if (orderType === 'takeaway' && !customerName) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please enter a customer name for takeaway.' });
+        return;
+    }
+    const orderId = sendOrderToKitchen();
+    setLastOrderId(orderId);
+    toast({
+      title: 'Order Sent!',
+      description: `Order has been sent to the kitchen.`,
+    });
+    clearOrder();
+  }
 
   if (totalItems === 0) {
     return (
@@ -42,6 +75,9 @@ export default function OrderSummary() {
         <ShoppingCart className="h-16 w-16 text-muted-foreground mb-4" />
         <h2 className="text-xl font-semibold">Your order is empty</h2>
         <p className="text-muted-foreground">Add items from the menu to get started.</p>
+        {lastOrderId && (
+            <p className="text-sm mt-4">Last order ID sent to kitchen: {lastOrderId}</p>
+        )}
       </div>
     );
   }
@@ -84,9 +120,31 @@ export default function OrderSummary() {
             ))}
           </div>
         </CardContent>
-        <CardFooter>
-            <Button variant="outline" onClick={clearOrder} className="text-destructive hover:text-destructive border-destructive/50">
-                <X className="mr-2 h-4 w-4" /> Clear Order
+        <CardFooter className="flex justify-between">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="text-destructive hover:text-destructive border-destructive/50">
+                  <X className="mr-2 h-4 w-4" /> Clear Order
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will clear all items from the current order. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={clearOrder}>
+                    Clear Order
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
+            <Button size="lg" onClick={handleSendToKitchen}>
+                <Send className="mr-2" /> Send to Kitchen
             </Button>
         </CardFooter>
       </Card>
@@ -156,34 +214,10 @@ export default function OrderSummary() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Summary</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span>₹{subtotal.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Taxes (5%)</span>
-              <span>₹{tax.toFixed(2)}</span>
-            </div>
-            <Separator />
-            <div className="flex justify-between font-bold text-lg">
-              <span>Total</span>
-              <span>₹{total.toFixed(2)}</span>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button size="lg" className="w-full" onClick={() => setIsBillModalOpen(true)}>Generate Bill</Button>
-          </CardFooter>
-        </Card>
+        {/* The Bill Generation part is now handled on the Dashboard/Recent Orders for managers */}
       </div>
 
       <BillModal isOpen={isBillModalOpen} onOpenChange={setIsBillModalOpen} />
     </div>
   );
 }
-
-
