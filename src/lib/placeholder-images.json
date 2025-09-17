@@ -1,3 +1,4 @@
+
 {
   "placeholderImages": [
     {
@@ -47,6 +48,36 @@
       "description": "Grilled Chicken",
       "imageUrl": "https://picsum.photos/seed/grill-chicken/600/400",
       "imageHint": "grilled chicken"
+    },
+    {
+      "id": "chicken-wings",
+      "description": "Chicken Wings",
+      "imageUrl": "https://picsum.photos/seed/chicken-wings/600/400",
+      "imageHint": "chicken wings"
+    },
+    {
+      "id": "mutton-soup",
+      "description": "Mutton Soup",
+      "imageUrl": "https://picsum.photos/seed/mutton-soup/600/400",
+      "imageHint": "mutton soup"
+    },
+    {
+      "id": "fish-mandi",
+      "description": "Fish Mandi",
+      "imageUrl": "https://picsum.photos/seed/fish-mandi/600/400",
+      "imageHint": "fish mandi"
+    },
+    {
+      "id": "paneer-shawarma",
+      "description": "Paneer Shawarma",
+      "imageUrl": "https://picsum.photos/seed/paneer-shawarma/600/400",
+      "imageHint": "paneer shawarma"
+    },
+    {
+      "id": "gulab-jamun",
+      "description": "Gulab Jamun",
+      "imageUrl": "https://picsum.photos/seed/gulab-jamun/600/400",
+      "imageHint": "gulab jamun"
     }
   ]
 }
