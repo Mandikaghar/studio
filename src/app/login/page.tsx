@@ -42,13 +42,22 @@ export default function LoginPage() {
 
     try {
       // This is a simplified login logic. In a real app, you'd verify credentials against a database.
-      if ( (email === 'manager@example.com' || email === 'service@example.com' || email === 'chef@example.com') && password === 'password') {
+      if ( (email === 'manager@example.com' || email === 'service@example.com' || email === 'chef@example.com' || email === 'dishwasher@example.com') && password === 'password') {
         login({ email, name: role, role });
         toast({
           title: 'Login Successful',
           description: `Welcome back, ${role}!`,
         });
-        router.push('/menu');
+        
+        if (role === 'Dishwasher') {
+            router.push('/attendance');
+        } else if (role === 'Manager') {
+            router.push('/dashboard');
+        }
+        else {
+            router.push('/menu');
+        }
+
       } else {
         throw new Error('Invalid credentials');
       }
@@ -124,7 +133,7 @@ export default function LoginPage() {
               </Link>
             </div>
             <p className="text-xs text-center text-muted-foreground pt-2">
-                Use email <code className="font-code bg-muted px-1 py-0.5 rounded">manager@example.com</code> and password <code className="font-code bg-muted px-1 py-0.5 rounded">password</code> to log in as a Manager.
+                Use email like <code className="font-code bg-muted px-1 py-0.5 rounded">manager@example.com</code> and password <code className="font-code bg-muted px-1 py-0.5 rounded">password</code> to log in.
             </p>
           </form>
         </CardContent>

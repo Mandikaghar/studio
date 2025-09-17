@@ -2,13 +2,14 @@
 import { Sidebar, SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import SidebarNav from '@/components/layout/sidebar-nav';
 import { AuthProvider, useAuth } from '@/context/auth-context';
+import AttendancePage from './attendance/page';
 
 function AppWithSidebar({ children }: { children: React.ReactNode }) {
     const { user } = useAuth();
     
-    // Don't show sidebar for dishwasher role
+    // Dishwasher only sees the attendance page
     if (user?.role === 'Dishwasher') {
-        return <>{children}</>;
+        return <AttendancePage />;
     }
 
     return (

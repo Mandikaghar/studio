@@ -52,9 +52,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       router.push('/login');
     } else if (isAuthenticated && user.role === 'Dishwasher' && pathname !== '/attendance') {
         router.push('/attendance');
-    }
-    else if (isAuthenticated && isPublicRoute) {
-      const defaultRoute = user?.role === 'Manager' ? '/dashboard' : '/menu';
+    } else if (isAuthenticated && isPublicRoute) {
+      const defaultRoute = user.role === 'Dishwasher' ? '/attendance' 
+        : user.role === 'Manager' ? '/dashboard' 
+        : '/menu';
       router.push(defaultRoute);
     }
   }, [user, isLoading, pathname, router]);
@@ -81,11 +82,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isLoading,
   };
     
-  // Don't show sidebar layout for attendance page
-  if (user?.role === 'Dishwasher') {
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-  }
-
   if (isLoading || (!user && !publicRoutes.includes(pathname))) {
       return (
         <div className="flex h-screen w-full items-center justify-center">
