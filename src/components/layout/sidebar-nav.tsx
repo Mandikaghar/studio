@@ -1,7 +1,7 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { BookOpen, FileText, ShoppingCart } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { BookOpen, FileText, ShoppingCart, LogOut, User } from 'lucide-react';
 import Link from 'next/link';
 
 import {
@@ -10,10 +10,22 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarFooter,
+  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
 import { useOrder } from '@/context/order-context';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/context/auth-context';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
 
 const links = [
   { href: '/menu', label: 'Menu', icon: BookOpen },
@@ -23,7 +35,14 @@ const links = [
 
 export default function SidebarNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { totalItems } = useOrder();
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    router.push('/login');
+  };
 
   return (
     <>
@@ -50,6 +69,44 @@ export default function SidebarNav() {
           ))}
         </SidebarMenu>
       </SidebarContent>
+      <SidebarSeparator />
+      <SidebarFooter>
+        {user ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <div className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-sidebar-accent">
+                <Avatar className="h-9 w-9">
+                  <AvatarImage src={`https://api.dicebear.com/8.x/initials/svg?seed=${user.name}`} />
+                  <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="overflow-hidden">
+                  <p className="font-semibold text-sm truncate">{user.name}</p>
+                  <p className="text-xs text-sidebar-foreground/70 truncate">{user.email}</p>
+                </div>
+              </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="right" align="start" className="w-56">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Log out</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+           <SidebarMenu>
+            <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname.startsWith('/login')}>
+                     <Link href="/login">
+                        <User />
+                        <span>Login</span>
+                    </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+           </SidebarMenu>
+        )}
+      </SidebarFooter>
     </>
   );
 }

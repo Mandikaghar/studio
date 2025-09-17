@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { OrderProvider } from '@/context/order-context';
+import { AuthProvider } from '@/context/auth-context';
 
 export const metadata: Metadata = {
   title: 'Waah! POS Lite',
@@ -24,10 +25,12 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <OrderProvider>
-          {children}
-          <Toaster />
-        </OrderProvider>
+        <AuthProvider>
+          <OrderProvider>
+            {children}
+            <Toaster />
+          </OrderProvider>
+        </AuthProvider>
       </body>
     </html>
   );
