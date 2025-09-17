@@ -13,7 +13,7 @@ import { useOrder } from '@/context/order-context';
 import { Separator } from '@/components/ui/separator';
 import { Printer } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Logo } from '../logo';
+import { CookingPot } from 'lucide-react';
 
 type BillModalProps = {
   isOpen: boolean;
@@ -51,10 +51,13 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
       <DialogContent className="max-w-md p-0">
         <div className="printable-area p-6">
           <DialogHeader className="text-center space-y-2 mb-4">
-             <div className="mx-auto">
-                 <Logo />
+             <div className="mx-auto flex items-center gap-2">
+                <CookingPot className="h-8 w-8 text-primary" />
+                <h1 className="text-xl font-headline font-semibold">
+                    Waah! Mandi Ka Ghar
+                </h1>
              </div>
-            <DialogTitle className="text-2xl font-bold">Waah! Mandi Ka Ghar</DialogTitle>
+            <DialogTitle className="text-2xl font-bold">Arabian Restaurant</DialogTitle>
             <DialogDescription>
               Husnabad, Siddipet <br />
               Tax Invoice
