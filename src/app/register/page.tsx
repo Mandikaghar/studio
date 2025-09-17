@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -91,8 +92,9 @@ export default function RegisterPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Manager">Manager</SelectItem>
-                  <SelectItem value="Service Boy">Service Boy / Waitstaff</SelectItem>
-                  <SelectItem value="Chef">Chef / Kitchen Staff</SelectItem>
+                  <SelectItem value="Service Boy">Service Boy</SelectItem>
+                  <SelectItem value="Waiter">Waiter</SelectItem>
+                  <SelectItem value="Chef">Chef</SelectItem>
                   <SelectItem value="Assistant Chef">Assistant Chef</SelectItem>
                   <SelectItem value="Dishwasher">Dishwasher</SelectItem>
                 </SelectContent>

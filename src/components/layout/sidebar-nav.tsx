@@ -30,13 +30,13 @@ import {
 
 const links = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['Manager'] },
-  { href: '/menu', label: 'Menu', icon: BookOpen, roles: ['Manager', 'Service Boy'] },
-  { href: '/order', label: 'Current Order', icon: ShoppingCart, roles: ['Manager', 'Service Boy'] },
-  { href: '/kitchen', label: 'Kitchen Display', icon: Soup, roles: ['Chef', 'Manager'] },
+  { href: '/menu', label: 'Menu', icon: BookOpen, roles: ['Manager', 'Service Boy', 'Waiter'] },
+  { href: '/order', label: 'Current Order', icon: ShoppingCart, roles: ['Manager', 'Service Boy', 'Waiter'] },
+  { href: '/kitchen', label: 'Kitchen Display', icon: Soup, roles: ['Chef', 'Manager', 'Assistant Chef'] },
   { href: '/due-payments', label: 'Due Payments', icon: CircleDollarSign, roles: ['Manager'] },
   { href: '/reports', label: 'Reports', icon: FileText, roles: ['Manager'] },
   { href: '/menu-management', label: 'Menu Management', icon: Settings, roles: ['Manager'] },
-  { href: '/attendance', label: 'Attendance', icon: ClipboardList, roles: ['Dishwasher', 'Manager', 'Service Boy', 'Chef'] },
+  { href: '/attendance', label: 'Attendance', icon: ClipboardList, roles: ['Dishwasher', 'Manager', 'Service Boy', 'Chef', 'Waiter', 'Assistant Chef'] },
 ];
 
 export default function SidebarNav() {
@@ -128,4 +128,3 @@ export default function SidebarNav() {
     </>
   );
 }
-

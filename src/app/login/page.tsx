@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -42,7 +43,7 @@ export default function LoginPage() {
 
     try {
       // This is a simplified login logic. In a real app, you'd verify credentials against a database.
-      if ( (email === 'manager@example.com' || email === 'service@example.com' || email === 'chef@example.com' || email === 'dishwasher@example.com') && password === 'password') {
+      if ( (email === 'manager@example.com' || email === 'service@example.com' || email === 'waiter@example.com' || email === 'chef@example.com' || email === 'assistantchef@example.com' || email === 'dishwasher@example.com') && password === 'password') {
         login({ email, name: role, role });
         toast({
           title: 'Login Successful',
@@ -118,7 +119,9 @@ export default function LoginPage() {
                 <SelectContent>
                   <SelectItem value="Manager">Manager</SelectItem>
                   <SelectItem value="Service Boy">Service Boy</SelectItem>
+                  <SelectItem value="Waiter">Waiter</SelectItem>
                   <SelectItem value="Chef">Chef</SelectItem>
+                  <SelectItem value="Assistant Chef">Assistant Chef</SelectItem>
                   <SelectItem value="Dishwasher">Dishwasher</SelectItem>
                 </SelectContent>
               </Select>

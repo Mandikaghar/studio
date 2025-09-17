@@ -54,7 +54,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push('/attendance');
     } else if (isAuthenticated && isPublicRoute) {
       const defaultRoute = user.role === 'Dishwasher' ? '/attendance' 
-        : user.role === 'Manager' ? '/dashboard' 
+        : user.role === 'Manager' ? '/dashboard'
+        : user.role === 'Chef' || user.role === 'Assistant Chef' ? '/kitchen'
         : '/menu';
       router.push(defaultRoute);
     }
