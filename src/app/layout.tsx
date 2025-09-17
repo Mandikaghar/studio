@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { OrderProvider } from '@/context/order-context';
 import { AuthProvider } from '@/context/auth-context';
+import { InventoryProvider } from '@/context/inventory-context';
 
 export const metadata: Metadata = {
   title: 'Waah! POS Lite',
@@ -27,8 +28,10 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <AuthProvider>
           <OrderProvider>
-            {children}
-            <Toaster />
+            <InventoryProvider>
+              {children}
+              <Toaster />
+            </InventoryProvider>
           </OrderProvider>
         </AuthProvider>
       </body>
