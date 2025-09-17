@@ -38,6 +38,7 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
     paymentMethod,
     setPaymentMethod,
     addDuePayment,
+    saveCompletedOrder
   } = useOrder();
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +66,9 @@ export default function BillModal({ isOpen, onOpenChange }: BillModalProps) {
         addDuePayment(duePayment);
     }
     
+    // Save the completed order to local storage
+    saveCompletedOrder();
+
     toast({
         title: "Order Finalized",
         description: `Payment marked as ${paymentMethod}. The order has been cleared.`,

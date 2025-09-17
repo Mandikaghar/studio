@@ -19,7 +19,18 @@ export type DuePayment = {
     paidDate?: Date;
 }
 
+export type CompletedOrder = {
+    id: string;
+    items: OrderItem[];
+    total: number;
+    paymentMethod: 'cash' | 'bharatpe' | 'due';
+    orderType: 'dine-in' | 'takeaway';
+    date: Date;
+}
+
 const DUE_PAYMENTS_STORAGE_KEY = 'due-payments';
+const COMPLETED_ORDERS_STORAGE_KEY = 'completed-orders';
+
 
 type OrderContextType = {
   items: OrderItem[];
@@ -44,6 +55,7 @@ type OrderContextType = {
   duePayments: DuePayment[];
   addDuePayment: (payment: DuePayment) => void;
   updateDuePaymentStatus: (id: string, status: 'paid') => void;
+  saveCompletedOrder: () => void;
 };
 
 const OrderContext = createContext<OrderContextType | undefined>(undefined);
@@ -131,6 +143,22 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
       updateDuePaymentsInStorage(updatedPayments);
   };
 
+    const saveCompletedOrder = () => {
+        const newOrder: CompletedOrder = {
+            id: `ORD-${Date.now()}`,
+            items,
+            total,
+            paymentMethod,
+            orderType,
+            date: new Date(),
+        };
+
+        const existingOrders = JSON.parse(localStorage.getItem(COMPLETED_ORDERS_STORAGE_KEY) || '[]') as CompletedOrder[];
+        const updatedOrders = [...existingOrders, newOrder];
+        localStorage.setItem(COMPLETED_ORDERS_STORAGE_KEY, JSON.stringify(updatedOrders));
+    };
+
+
   const { totalItems, subtotal, tax, total } = useMemo(() => {
     const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
     const subtotal = items.reduce(
@@ -165,6 +193,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     duePayments,
     addDuePayment,
     updateDuePaymentStatus,
+    saveCompletedOrder
   };
 
   return (
