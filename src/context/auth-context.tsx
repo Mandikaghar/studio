@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -23,6 +24,7 @@ type AuthContextType = {
   addUser: (user: Omit<User, 'id'>) => Promise<User>;
   updateUser: (user: User) => void;
   resetUserPassword: (userId: string, newPassword: string) => void;
+  deleteUser: (userId: string) => void;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -140,6 +142,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(USERS_DB_KEY, JSON.stringify(updatedUsers));
   };
 
+  const deleteUser = (userId: string) => {
+    if (user?.id === userId) {
+        throw new Error("You cannot delete your own account.");
+    }
+    const updatedUsers = users.filter(u => u.id !== userId);
+    setUsers(updatedUsers);
+    localStorage.setItem(USERS_DB_KEY, JSON.stringify(updatedUsers));
+  }
+
 
   const value = {
     user,
@@ -150,7 +161,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     users,
     addUser,
     updateUser,
-    resetUserPassword
+    resetUserPassword,
+    deleteUser
   };
     
   if (isLoading || (!user && !publicRoutes.includes(pathname))) {

@@ -32,7 +32,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export default function UserManagementPage() {
-  const { user, users, resetUserPassword } = useAuth();
+  const { user, users, resetUserPassword, deleteUser } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -75,6 +75,23 @@ export default function UserManagementPage() {
     setIsResetDialogOpen(false);
     setSelectedUser(null);
   };
+
+  const handleDeleteUser = (userId: string, userName: string) => {
+    try {
+        deleteUser(userId);
+        toast({
+            variant: 'destructive',
+            title: 'User Deleted',
+            description: `User account for ${userName} has been permanently deleted.`
+        });
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: (error as Error).message
+        });
+    }
+  }
 
   return (
     <div className="p-4 md:p-8">
@@ -150,10 +167,30 @@ export default function UserManagementPage() {
                           <KeyRound className="mr-2 h-4 w-4" />
                           <span>Reset Password</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">
-                           <Trash2 className="mr-2 h-4 w-4" />
-                           <span>Delete User (soon)</span>
-                        </DropdownMenuItem>
+
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <button className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full text-destructive">
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              <span>Delete User</span>
+                            </button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the user account for "{employee.name}". They will no longer be able to access the application.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteUser(employee.id, employee.name)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+
                       </DropdownMenuContent>
                     </DropdownMenu>
                    ) : (
